@@ -133,7 +133,22 @@ footer{color:#8193a5}
   .day-card{flex-basis:110px}
 }
 
-</style>
+
+/* Snow day predictor */
+.snow-intro{color:#71869a;font-size:13px;margin:-3px 0 14px;line-height:1.5}
+.snow-predictions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.snow-card{border:1px solid #dceaf5;border-radius:15px;padding:13px;background:linear-gradient(145deg,#fff,#f0f8ff);min-width:0}
+.snow-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.snow-day{font-weight:750;color:#39536c;font-size:13px}
+.snow-icon{font-size:21px}
+.snow-percent{font-size:29px;font-weight:800;letter-spacing:-1px;color:#278fce;margin:8px 0 0}
+.snow-rating{font-size:12px;font-weight:700;color:#54738c}
+.snow-meter{height:7px;background:#e5eef6;border-radius:20px;overflow:hidden;margin:9px 0}
+.snow-meter-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#9bdcf4,#388fda)}
+.snow-detail{font-size:11px;color:#7b8da1;line-height:1.45}
+.snow-footnote{font-size:11px;color:#8799aa;margin-top:12px}
+@media(max-width:600px){.snow-predictions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.snow-card{padding:11px}.snow-percent{font-size:26px}.snow-intro{font-size:12px}}
+\n</style>
 </head>
 <body>
 <main>
@@ -158,7 +173,14 @@ footer{color:#8193a5}
 </div>
 <section class="panel"><div class="section-head"><h2>Hourly forecast</h2><span>Next 24 hours</span></div><div class="chart-legend"><span><i class="legend-dot"></i>Temperature</span><span><i class="legend-bar"></i>Chance of rain</span></div><div class="hourly-chart-wrap" id="hourly"><span class="loading">Loading hourly forecast…</span></div><div class="chart-detail" id="hourlyDetail" aria-live="polite"><strong>--°</strong><span>Choose a point to see hourly details.</span></div></section>
 <section class="panel"><div class="section-head"><h2>7-day forecast</h2><span>A brighter look at the week</span></div><div class="days" id="days"><span class="loading">Loading forecast…</span></div></section>
-<section class="panel history-panel">
+
+<section class="panel snow-panel">
+ <div class="section-head"><h2>❄️ Snow day predictor</h2><span>Next school mornings</span></div>
+ <p class="snow-intro">An estimate based on expected overnight and morning snowfall. Actual school decisions also depend on road conditions, sidewalks, buses, and your district.</p>
+ <div id="snowPredictions" class="snow-predictions"><span class="loading">Checking the forecast…</span></div>
+ <div class="snow-footnote">Unofficial estimate · Not an actual school closing alert</div>
+</section>
+\n<section class="panel history-panel">
 <div class="section-head"><h2>Historical weather</h2><span>Past weather data</span></div>
 <p class="history-help">Choose a past date to explore weather estimates for the selected location.</p>
 <div class="history-controls"><label for="historyDate">Date</label><input id="historyDate" type="date"><button id="historyButton" type="button">Look up</button></div>
@@ -171,7 +193,7 @@ footer{color:#8193a5}
 let latitude=41.2429,longitude=-73.2007,locationTimezone='America/New_York';
 let selectedLocation={name:'Trumbull',admin1:'Connecticut',country:'United States',timezone:'America/New_York'};
 function forecastUrl(){
- const p=new URLSearchParams({latitude:String(latitude),longitude:String(longitude),current:'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m',hourly:'temperature_2m,relative_humidity_2m,precipitation_probability,weather_code',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',timezone:locationTimezone,forecast_days:'7'});
+ const p=new URLSearchParams({latitude:String(latitude),longitude:String(longitude),current:'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m',hourly:'temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,snowfall',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum',temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',timezone:locationTimezone,forecast_days:'7'});
  return 'https://api.open-meteo.com/v1/forecast?'+p;
 }
 const $=id=>document.getElementById(id);
@@ -237,7 +259,51 @@ async function load(){
    const left=(lo-weekLow)/weekSpan*100,width=Math.max(8,(hi-lo)/weekSpan*100);
    return '<div class="day-card"><div class="day-name">'+dayName(t,i)+'</div><div class="day-icon">'+ic+'</div><div class="day-desc">'+name+'</div><div class="day-temps"><span class="day-high">'+hi+'°</span><span class="day-low">'+lo+'°</span></div><div class="temp-track" aria-label="Temperature range"><div class="temp-fill" style="margin-left:'+left+'%;width:'+width+'%"></div></div><div class="day-rain '+(rain<20?'dry':'')+'">Rain '+rain+'%</div></div>';
   }).join('');
-  $('status').textContent='Live weather loaded';$('status').className='loading';
+
+  // Estimate snow-day likelihood for upcoming Monday-Friday school mornings.
+  const snowEl=$('snowPredictions');
+  const weekdayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const schoolDays=[];
+  const now=new Date(c.time);
+  for(let offset=0;offset<7;offset++){
+   const date=new Date(now);date.setDate(date.getDate()+offset);
+   if(date.getDay()===0||date.getDay()===6)continue;
+   const dateKey=date.toLocaleDateString('en-CA',{timeZone:locationTimezone});
+   const target=new Date(dateKey+'T00:00:00');
+   let snowCm=0,commuteCm=0,morningTemp=null,rainChance=0;
+   h.time.forEach((time,i)=>{
+    const local=new Date(time);
+    const key=local.toLocaleDateString('en-CA',{timeZone:locationTimezone});
+    const hour=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:locationTimezone}).format(local));
+    const prev=new Date(target);prev.setDate(prev.getDate()-1);
+    const prevKey=prev.toLocaleDateString('en-CA',{timeZone:locationTimezone});
+    const inOvernight=(key===prevKey&&hour>=18)||(key===dateKey&&hour<9);
+    if(inOvernight&&Number.isFinite(h.snowfall[i]))snowCm+=h.snowfall[i];
+    if(key===dateKey&&hour>=4&&hour<9){
+      if(Number.isFinite(h.snowfall[i]))commuteCm+=h.snowfall[i];
+      if(hour===7){morningTemp=h.temperature_2m[i];rainChance=h.precipitation_probability[i]||0;}
+    }
+   });
+   const inches=snowCm/2.54,commuteIn=commuteCm/2.54;
+   let chance=0;
+   if(inches>=0.1)chance=10;
+   if(inches>=0.25)chance=18;
+   if(inches>=0.5)chance=32;
+   if(inches>=1)chance=52;
+   if(inches>=2)chance=72;
+   if(inches>=4)chance=88;
+   if(commuteIn>=0.25)chance+=8;
+   if(commuteIn>=0.75)chance+=7;
+   if(morningTemp!==null&&morningTemp<=32&&inches>=0.25)chance+=8;
+   if(morningTemp!==null&&morningTemp>=36)chance-=8;
+   if(rainChance>=60&&inches<0.5)chance-=5;
+   chance=Math.max(0,Math.min(95,Math.round(chance)));
+   const rating=chance>=70?'High chance':chance>=40?'Possible':chance>=15?'Low chance':'Very unlikely';
+   const dayLabel=offset===0?'Today':weekdayNames[date.getDay()]+' · '+date.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:locationTimezone});
+   schoolDays.push({dayLabel,chance,rating,inches,commuteIn});
+  }
+  snowEl.innerHTML=schoolDays.length?schoolDays.map(item=>'<div class="snow-card"><div class="snow-card-top"><span class="snow-day">'+item.dayLabel+'</span><span class="snow-icon">❄️</span></div><div class="snow-percent">'+item.chance+'%</div><div class="snow-rating">'+item.rating+'</div><div class="snow-meter"><div class="snow-meter-fill" style="width:'+item.chance+'%"></div></div><div class="snow-detail">'+item.inches.toFixed(1)+' in overnight<br>'+item.commuteIn.toFixed(1)+' in during 4–9 AM</div></div>').join(''):'<span class="loading">No upcoming weekdays in the forecast window.</span>';
+\n  $('status').textContent='Live weather loaded';$('status').className='loading';
  }catch(err){$('status').textContent='Could not load weather: '+err.message;$('status').className='error';}
 }
 load();
