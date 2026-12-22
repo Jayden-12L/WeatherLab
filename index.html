@@ -69,6 +69,70 @@ footer{color:#8193a5}
 .day-icon .weather-icon{width:38px;height:38px;color:#438fbd;stroke-width:1.8}
 .chart-weather-icon .weather-icon{width:22px;height:22px;color:#438fbd;stroke-width:2}
 .chart-detail .weather-icon,.history-stat .weather-icon,.history-hour .weather-icon{display:inline-block;width:25px;height:25px;vertical-align:middle}
+
+/* Phone-only layout refinements */
+@media (max-width:600px){
+  main{width:calc(100% - 24px);padding:16px 0 34px}
+  header{align-items:flex-start;gap:8px;margin-bottom:18px}
+  .brand{font-size:19px}
+  .location{max-width:58%;text-align:right;font-size:11px;line-height:1.35;padding-top:4px}
+  .location-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+  .location-panel input{grid-column:1/-1;width:100%;min-width:0;height:46px}
+  .location-panel button{min-height:44px;padding:10px 14px}
+  .location-panel select{grid-column:1/-1;width:100%;min-width:0;min-height:44px}
+  .location-note{grid-column:1/-1;margin-top:0;line-height:1.4}
+  #status{font-size:12px;margin:6px 2px 10px}
+  .hero{grid-template-columns:minmax(0,1fr) 92px;gap:6px;padding:20px 16px;border-radius:20px;min-height:172px}
+  .eyebrow{font-size:10px;letter-spacing:.07em}
+  .temp{font-size:68px;letter-spacing:-5px;margin:7px 0 3px}
+  .condition{font-size:17px;line-height:1.25}
+  .feels{font-size:12px;margin-top:6px}
+  .big-icon{position:static;opacity:1;display:flex;align-items:center;justify-content:center}
+  .big-icon .weather-icon{width:82px;height:82px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+  .stat{padding:13px 14px;border-radius:14px}
+  .stat small{font-size:11px;margin-bottom:4px}
+  .stat strong{font-size:17px}
+  .panel{padding:15px 13px;margin-top:12px;border-radius:18px}
+  .section-head{align-items:flex-start;gap:8px;margin-bottom:12px}
+  .section-head h2{font-size:16px}
+  .section-head span{font-size:10px;text-align:right;max-width:42%;line-height:1.35}
+  .chart-legend{font-size:11px;gap:12px;margin-bottom:8px}
+  .hourly-chart-wrap{margin:0 -2px;padding:2px 0 10px;overscroll-behavior-x:contain;scrollbar-width:thin}
+  .hourly-chart{min-width:850px}
+  .chart-detail{gap:8px 12px;padding:11px 12px;margin-top:5px}
+  .chart-detail strong{font-size:17px}
+  .chart-detail span{font-size:11px}
+  .days{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin}
+  .day-card{flex:0 0 118px;scroll-snap-align:start;gap:7px;padding:13px 9px 12px;border-radius:15px}
+  .day-name{font-size:12px}
+  .day-icon .weather-icon{width:34px;height:34px}
+  .day-desc{font-size:10px;min-height:27px}
+  .day-high{font-size:16px}
+  .day-low{font-size:12px}
+  .day-rain{font-size:10px}
+  .history-help{font-size:12px;line-height:1.45}
+  .history-controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+  .history-controls label{align-self:center;font-size:12px}
+  .history-controls input{width:100%;min-width:0;min-height:44px}
+  .history-controls button{grid-column:1/-1;min-height:44px}
+  .history-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .history-stat{padding:11px}
+  .history-stat strong{font-size:15px}
+  .history-hours{margin-right:-3px;overscroll-behavior-x:contain}
+  .history-hour{min-width:76px}
+  footer{font-size:10px;padding:0 12px;line-height:1.5}
+}
+@media (max-width:380px){
+  main{width:calc(100% - 20px)}
+  .hero{grid-template-columns:minmax(0,1fr) 76px;padding:17px 13px}
+  .temp{font-size:61px}
+  .big-icon .weather-icon{width:70px;height:70px}
+  .stat{padding:12px}
+  .panel{padding:13px 11px}
+  .day-card{flex-basis:110px}
+}
+
 </style>
 </head>
 <body>
