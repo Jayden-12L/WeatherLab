@@ -39,8 +39,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}.erro
 <section class="panel"><div class="section-head"><h2>Hourly forecast</h2><span>Next 24 hours</span></div><div class="hourly" id="hourly"><span class="loading">Loading hourly forecast…</span></div></section>
 <section class="panel"><div class="section-head"><h2>7-day forecast</h2><span>Daily outlook</span></div><div class="days" id="days"><span class="loading">Loading forecast…</span></div></section>
 <section class="panel history-panel">
-<div class="section-head"><h2>Historical weather</h2><span>Past observations</span></div>
-<p class="history-help">Choose a past date to explore recorded weather in Trumbull.</p>
+<div class="section-head"><h2>Historical weather</h2><span>Past weather data</span></div>
+<p class="history-help">Choose a past date to explore weather estimates for Trumbull.</p>
 <div class="history-controls"><label for="historyDate">Date</label><input id="historyDate" type="date"><button id="historyButton" type="button">Look up</button></div>
 <div id="historyStatus" class="loading" aria-live="polite">Choose a date and tap Look up.</div>
 <div id="historyResult" hidden><div class="history-summary" id="historySummary"></div><div class="history-hours" id="historyHours"></div></div>
@@ -105,12 +105,12 @@ async function loadHistory(){
   const response=await fetch('https://archive-api.open-meteo.com/v1/archive?'+params);
   if(!response.ok)throw new Error('Archive service returned '+response.status+'. Try another date.');
   const data=await response.json(),d=data.daily,h=data.hourly;
-  if(!h?.time?.length||!d?.time?.length)throw new Error('No observations were returned. Try another date.');
+  if(!h?.time?.length||!d?.time?.length)throw new Error('No weather data was returned. Try another date.');
   const [ico,label]=weather(d.weather_code[0]);
   const summary=[['Conditions',ico+' '+label],['High',Math.round(d.temperature_2m_max[0])+'°F'],['Low',Math.round(d.temperature_2m_min[0])+'°F'],['Precipitation',Number(d.precipitation_sum[0]).toFixed(2)+' in']];
   $('historySummary').innerHTML=summary.map(([n,v])=>'<div class="history-stat"><small>'+n+'</small><strong>'+v+'</strong></div>').join('');
   $('historyHours').innerHTML=h.time.map((time,i)=>{const [icon]=weather(h.weather_code[i]);const hour=new Date(time).toLocaleTimeString(undefined,{hour:'numeric',timeZone:'America/New_York'});return '<div class="history-hour"><small>'+hour+'</small><strong>'+icon+' '+(h.temperature_2m[i]==null?'—':Math.round(h.temperature_2m[i])+'°')+'</strong><small>'+(h.precipitation[i]??0).toFixed(2)+' in</small><small>'+(h.wind_speed_10m[i]??'—')+' mph wind</small></div>';}).join('');
-  $('historyResult').hidden=false;$('historyStatus').textContent='Historical observations for '+new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'.';
+  $('historyResult').hidden=false;$('historyStatus').textContent='Historical weather for '+new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'.';
  }catch(error){$('historyStatus').textContent='Could not load historical weather: '+error.message;}
  finally{historyButton.disabled=false;}
 }
