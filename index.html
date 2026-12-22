@@ -17,6 +17,8 @@ header{display:flex;align-items:center;justify-content:space-between;margin-bott
 .hourly{display:flex;gap:12px;overflow-x:auto;padding-bottom:5px}.hour{min-width:76px;text-align:center;padding:12px 8px;background:#101b2b;border:1px solid var(--line);border-radius:14px}.hour time,.hour small{display:block;color:var(--muted);font-size:12px}.hour .ico{font-size:24px;margin:8px 0}.hour strong{font-size:14px}
 .days{display:grid;gap:0}.day{display:grid;grid-template-columns:1.2fr .6fr 1fr .7fr;align-items:center;padding:12px 2px;border-top:1px solid var(--line);gap:10px}.day:first-child{border-top:0}.day .desc{color:var(--muted);font-size:13px}.day .range{text-align:right}.day .rain{text-align:right;color:var(--muted);font-size:13px}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}.error{color:#ffb4b4}.loading{color:var(--muted)}
+.history-help{color:var(--muted);margin:0 0 14px}.history-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.history-controls label{color:var(--muted)}.history-controls input,.history-controls button{font:inherit;color:var(--text);background:#101b2b;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.history-controls button{background:#244766;border-color:#426b91;cursor:pointer}.history-controls button:disabled{opacity:.55;cursor:wait}.history-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.history-stat{background:#101b2b;border:1px solid var(--line);border-radius:12px;padding:12px}.history-stat small{display:block;color:var(--muted);font-size:12px}.history-stat strong{font-size:17px}.history-hours{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}.history-hour{min-width:82px;text-align:center;background:#101b2b;border:1px solid var(--line);border-radius:12px;padding:10px 7px}.history-hour small{display:block;color:var(--muted);font-size:11px}.history-hour strong{display:block;margin:5px 0}
+@media(max-width:650px){.history-summary{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){main{padding-top:20px}.hero{grid-template-columns:1fr;padding:22px}.big-icon{position:absolute;right:42px;top:112px;font-size:68px;opacity:.8}.hero{position:relative}.stats{grid-template-columns:repeat(2,1fr)}.day{grid-template-columns:1fr .5fr .8fr}.day .desc{display:none}}
 </style>
 </head>
@@ -36,6 +38,13 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}.erro
 </div>
 <section class="panel"><div class="section-head"><h2>Hourly forecast</h2><span>Next 24 hours</span></div><div class="hourly" id="hourly"><span class="loading">Loading hourly forecast…</span></div></section>
 <section class="panel"><div class="section-head"><h2>7-day forecast</h2><span>Daily outlook</span></div><div class="days" id="days"><span class="loading">Loading forecast…</span></div></section>
+<section class="panel history-panel">
+<div class="section-head"><h2>Historical weather</h2><span>Past observations</span></div>
+<p class="history-help">Choose a past date to explore recorded weather in Trumbull.</p>
+<div class="history-controls"><label for="historyDate">Date</label><input id="historyDate" type="date"><button id="historyButton" type="button">Look up</button></div>
+<div id="historyStatus" class="loading" aria-live="polite">Choose a date and tap Look up.</div>
+<div id="historyResult" hidden><div class="history-summary" id="historySummary"></div><div class="history-hours" id="historyHours"></div></div>
+</section>
 <footer>Weather data by Open-Meteo · Updates when you reload</footer>
 </main>
 <script>
@@ -82,6 +91,31 @@ async function load(){
  }catch(err){$('status').textContent='Could not load weather: '+err.message;$('status').className='error';}
 }
 load();
+
+const historyDate=$('historyDate'),historyButton=$('historyButton');
+function localDateOffset(days){const d=new Date();d.setDate(d.getDate()+days);return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}
+historyDate.max=localDateOffset(-5);historyDate.min='1940-01-01';historyDate.value=localDateOffset(-7);
+async function loadHistory(){
+ const date=historyDate.value;
+ if(!date){$('historyStatus').textContent='Please choose a date.';return;}
+ if(date>historyDate.max){$('historyStatus').textContent='Historical data is usually available with a delay of about five days. Choose an earlier date.';return;}
+ historyButton.disabled=true;$('historyStatus').textContent='Looking up historical observations…';$('historyResult').hidden=true;
+ try{
+  const params=new URLSearchParams({latitude:'41.2429',longitude:'-73.2007',start_date:date,end_date:date,hourly:'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum',temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',timezone:'America/New_York'});
+  const response=await fetch('https://archive-api.open-meteo.com/v1/archive?'+params);
+  if(!response.ok)throw new Error('Archive service returned '+response.status+'. Try another date.');
+  const data=await response.json(),d=data.daily,h=data.hourly;
+  if(!h?.time?.length||!d?.time?.length)throw new Error('No observations were returned. Try another date.');
+  const [ico,label]=weather(d.weather_code[0]);
+  const summary=[['Conditions',ico+' '+label],['High',Math.round(d.temperature_2m_max[0])+'°F'],['Low',Math.round(d.temperature_2m_min[0])+'°F'],['Precipitation',Number(d.precipitation_sum[0]).toFixed(2)+' in']];
+  $('historySummary').innerHTML=summary.map(([n,v])=>'<div class="history-stat"><small>'+n+'</small><strong>'+v+'</strong></div>').join('');
+  $('historyHours').innerHTML=h.time.map((time,i)=>{const [icon]=weather(h.weather_code[i]);const hour=new Date(time).toLocaleTimeString(undefined,{hour:'numeric',timeZone:'America/New_York'});return '<div class="history-hour"><small>'+hour+'</small><strong>'+icon+' '+(h.temperature_2m[i]==null?'—':Math.round(h.temperature_2m[i])+'°')+'</strong><small>'+(h.precipitation[i]??0).toFixed(2)+' in</small><small>'+(h.wind_speed_10m[i]??'—')+' mph wind</small></div>';}).join('');
+  $('historyResult').hidden=false;$('historyStatus').textContent='Historical observations for '+new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'.';
+ }catch(error){$('historyStatus').textContent='Could not load historical weather: '+error.message;}
+ finally{historyButton.disabled=false;}
+}
+historyButton.addEventListener('click',loadHistory);historyDate.addEventListener('keydown',e=>{if(e.key==='Enter')loadHistory();});
+
 </script>
 </body>
 </html>
