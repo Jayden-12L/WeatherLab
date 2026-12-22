@@ -313,6 +313,25 @@ footer{color:#8193a5}
 }
 @media(max-width:360px){.days{gap:7px!important}.day-card,.day-card:first-child,.day-card:nth-child(2n),.day-card:nth-child(3n){padding:12px 6px!important}}
 
+
+/* Desktop keeps the original interactive graph; phones use compact hourly rows */
+.hourly-rows{display:none}
+.hourly-chart-wrap{overflow-x:auto!important;padding:2px 0 8px!important}
+.hourly-chart{display:block!important;width:100%!important;min-width:900px!important;height:auto}
+@media(max-width:600px){
+ .hourly-chart{display:none!important}
+ .hourly-chart-wrap{overflow:visible!important;padding:0!important}
+ .hourly-rows{display:flex!important;flex-direction:column;gap:6px;width:100%}
+ .hourly-row{display:grid;grid-template-columns:62px 34px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-width:0;min-height:53px;padding:7px 9px;border:1px solid #e2edf7;border-radius:12px;background:linear-gradient(100deg,#fff,#f4f9ff);color:#304b65;text-align:left;font:inherit;cursor:pointer}
+ .hourly-row-time{font-size:12px;font-weight:700;color:#71869a}
+ .hourly-row-icon .weather-icon{width:27px;height:27px}
+ .hourly-row-condition{font-size:12px;color:#526c83}
+ .hourly-row-rain{font-size:10px;color:#398fc5;white-space:nowrap}
+ .hourly-row-temp{font-size:18px;text-align:right;color:#304b65}
+ .hourly-row:hover,.hourly-row.active{border-color:#83c4ed;background:linear-gradient(100deg,#e8f6ff,#f2f5ff)}
+ .hourly-row:focus-visible{outline:3px solid #8dcfff88;outline-offset:2px}
+}
+
 </style>
 </head>
 <body>
@@ -409,15 +428,17 @@ async function load(){
   const start=Math.max(0,currentIndex);
   $('rain').textContent=(h.precipitation_probability[start]??0)+'%';
   const rows=h.time.slice(start,start+24).map((time,j)=>({time,temp:h.temperature_2m[start+j],rain:h.precipitation_probability[start+j],humidity:h.relative_humidity_2m[start+j],code:h.weather_code[start+j]}));
-  const values=rows.map(v=>v.temp).filter(Number.isFinite);
-  const hourlyRows=rows.map((v,i)=>{
-   const [ic,name]=weather(v.code,new Date(v.time).getHours()>=6&&new Date(v.time).getHours()<18);
-   const hour=new Date(v.time).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
-   return '<button type="button" class="hourly-row" data-hour="'+i+'" aria-label="'+hour+', '+Math.round(v.temp)+' degrees, '+name+', '+v.rain+' percent rain"><span class="hourly-row-time">'+hour+'</span><span class="hourly-row-icon">'+ic+'</span><span class="hourly-row-condition">'+name+'</span><span class="hourly-row-rain">💧 '+(v.rain??0)+'%</span><strong class="hourly-row-temp">'+Math.round(v.temp)+'°</strong></button>';
-  }).join('');
-  $('hourly').innerHTML='<div class="hourly-rows">'+hourlyRows+'</div>';
-  function showHour(i){const v=rows[i],[ic,name]=weather(v.code,true);$('hourlyDetail').innerHTML='<strong>'+ic+' '+Math.round(v.temp)+'°F</strong><span>'+fmtHour(v.time)+'</span><span>'+name+'</span><span>Rain: '+v.rain+'%</span><span>Humidity: '+v.humidity+'%</span>';$('hourly').querySelectorAll('.chart-point').forEach(p=>p.setAttribute('r',Number(p.dataset.hour)===i?'7':'5'));$('hourly').querySelectorAll('.hourly-cell').forEach(p=>{const active=Number(p.dataset.hour)===i;p.classList.toggle('active',active);p.setAttribute('aria-pressed',String(active));});}
-  $('hourly').querySelectorAll('.hourly-row').forEach(p=>{const i=Number(p.dataset.hour);p.addEventListener('mouseenter',()=>showHour(i));p.addEventListener('focus',()=>showHour(i));p.addEventListener('click',()=>showHour(i));});
+  const values=rows.map(v=>v.temp).filter(Number.isFinite),low=Math.floor(Math.min(...values)/5)*5-5,high=Math.ceil(Math.max(...values)/5)*5+5;
+  const W=1120,H=300,L=36,R=24,T=40,B=238,PW=W-L-R,PH=B-T;
+  const X=i=>L+PW*i/(rows.length-1),Y=v=>B-(v-low)/(high-low)*PH;
+  const pts=rows.map((v,i)=>[X(i),Y(v.temp)]),path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area=path+' L '+pts.at(-1)[0]+' '+B+' L '+pts[0][0]+' '+B+' Z';
+  const grid=Array.from({length:5},(_,i)=>{const v=low+(high-low)*i/4,g=Y(v);return '<line class="chart-grid" x1="'+L+'" y1="'+g+'" x2="'+(W-R)+'" y2="'+g+'"/><text class="chart-axis" x="3" y="'+(g+4)+'">'+Math.round(v)+'°</text>';}).join('');
+  const rain=rows.map((v,i)=>{const bh=Math.max(2,(v.rain||0)*.55);return '<rect class="chart-rain" x="'+(X(i)-8)+'" y="'+(B-bh)+'" width="16" height="'+bh+'" rx="5"><title>'+fmtHour(v.time)+': '+v.rain+'% rain chance</title></rect>';}).join('');
+  const marks=rows.map((v,i)=>{const [ic]=weather(v.code,true),label=i%3===0?'<text class="chart-icon" x="'+X(i)+'" y="24">'+ic+'</text><text class="chart-time" x="'+X(i)+'" y="274">'+fmtHour(v.time)+'</text>':'';return label+'<text class="chart-temp-label" x="'+X(i)+'" y="'+(Y(v.temp)-13)+'" text-anchor="middle">'+Math.round(v.temp)+'°</text><circle class="chart-point" data-hour="'+i+'" cx="'+X(i)+'" cy="'+Y(v.temp)+'" r="5" tabindex="0" role="button"><title>'+fmtHour(v.time)+' · '+Math.round(v.temp)+'° · '+v.rain+'% rain</title></circle>';}).join('');
+  $('hourly').innerHTML='<svg class="hourly-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="24-hour temperature and rain chance graph"><defs><linearGradient id="tempFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8cc8ff" stop-opacity=".3"/><stop offset="100%" stop-color="#8cc8ff" stop-opacity="0"/></linearGradient></defs>'+grid+rain+'<path class="chart-temp-area" d="'+area+'"/><path class="chart-temp-line" d="'+path+'"/>'+marks+'</svg>';
+  function showHour(i){const v=rows[i],[ic,name]=weather(v.code,true);$('hourlyDetail').innerHTML='<strong>'+ic+' '+Math.round(v.temp)+'°F</strong><span>'+fmtHour(v.time)+'</span><span>'+name+'</span><span>Rain: '+v.rain+'%</span><span>Humidity: '+v.humidity+'%</span>';$('hourly').querySelectorAll('.chart-point').forEach(p=>p.setAttribute('r',Number(p.dataset.hour)===i?'7':'5'));}
+  $('hourly').querySelectorAll('.chart-point').forEach(p=>{const i=Number(p.dataset.hour);p.addEventListener('mouseenter',()=>showHour(i));p.addEventListener('focus',()=>showHour(i));p.addEventListener('click',()=>showHour(i));});
   showHour(0);
   const weekHigh=Math.max(...day.temperature_2m_max),weekLow=Math.min(...day.temperature_2m_min),weekSpan=Math.max(1,weekHigh-weekLow);
   $('days').innerHTML=day.time.map((t,i)=>{
