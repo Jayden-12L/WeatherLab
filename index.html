@@ -332,6 +332,22 @@ footer{color:#8193a5}
  .hourly-row:focus-visible{outline:3px solid #8dcfff88;outline-offset:2px}
 }
 
+
+/* Mobile hourly forecast: show every hour as a full-width vertical row */
+.hourly-mobile-grid{display:none}
+@media(max-width:600px){
+ .hourly-chart{display:none}
+ .hourly-mobile-grid{display:flex;flex-direction:column;gap:7px;width:100%;min-width:0}
+ .hourly-mobile-row{display:grid;grid-template-columns:58px 34px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:10px;row-gap:1px;width:100%;min-width:0;min-height:62px;padding:8px 11px;border:1px solid #e1ebf5;border-radius:13px;background:linear-gradient(100deg,#fff,#f4f9ff);color:#304b65;text-align:left;font:inherit;cursor:pointer}
+ .mobile-hour-time{grid-column:1;grid-row:1/3;font-size:13px;font-weight:750;color:#607b94}
+ .mobile-hour-icon{grid-column:2;grid-row:1/3;display:flex;align-items:center;justify-content:center}
+ .mobile-hour-icon .weather-icon{width:29px;height:29px}
+ .mobile-hour-condition{grid-column:3;grid-row:1;font-size:13px;font-weight:650;color:#405d77}
+ .mobile-hour-rain{grid-column:3;grid-row:2;font-size:11px;color:#398fc5}
+ .mobile-hour-temp{grid-column:4;grid-row:1/3;font-size:20px;white-space:nowrap}
+ .hourly-mobile-row.selected{border-color:#7fc4ef;background:linear-gradient(100deg,#e8f6ff,#f2f5ff);box-shadow:0 3px 12px #398dbe14}
+ .hourly-mobile-row:focus-visible{outline:3px solid #8dcfff88;outline-offset:2px}
+}
 </style>
 </head>
 <body>
@@ -436,9 +452,11 @@ async function load(){
   const grid=Array.from({length:5},(_,i)=>{const v=low+(high-low)*i/4,g=Y(v);return '<line class="chart-grid" x1="'+L+'" y1="'+g+'" x2="'+(W-R)+'" y2="'+g+'"/><text class="chart-axis" x="3" y="'+(g+4)+'">'+Math.round(v)+'°</text>';}).join('');
   const rain=rows.map((v,i)=>{const bh=Math.max(2,(v.rain||0)*.55);return '<rect class="chart-rain" x="'+(X(i)-8)+'" y="'+(B-bh)+'" width="16" height="'+bh+'" rx="5"><title>'+fmtHour(v.time)+': '+v.rain+'% rain chance</title></rect>';}).join('');
   const marks=rows.map((v,i)=>{const [ic]=weather(v.code,true),label=i%3===0?'<text class="chart-icon" x="'+X(i)+'" y="24">'+ic+'</text><text class="chart-time" x="'+X(i)+'" y="274">'+fmtHour(v.time)+'</text>':'';return label+'<text class="chart-temp-label" x="'+X(i)+'" y="'+(Y(v.temp)-13)+'" text-anchor="middle">'+Math.round(v.temp)+'°</text><circle class="chart-point" data-hour="'+i+'" cx="'+X(i)+'" cy="'+Y(v.temp)+'" r="5" tabindex="0" role="button"><title>'+fmtHour(v.time)+' · '+Math.round(v.temp)+'° · '+v.rain+'% rain</title></circle>';}).join('');
-  $('hourly').innerHTML='<svg class="hourly-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="24-hour temperature and rain chance graph"><defs><linearGradient id="tempFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8cc8ff" stop-opacity=".3"/><stop offset="100%" stop-color="#8cc8ff" stop-opacity="0"/></linearGradient></defs>'+grid+rain+'<path class="chart-temp-area" d="'+area+'"/><path class="chart-temp-line" d="'+path+'"/>'+marks+'</svg>';
-  function showHour(i){const v=rows[i],[ic,name]=weather(v.code,true);$('hourlyDetail').innerHTML='<strong>'+ic+' '+Math.round(v.temp)+'°F</strong><span>'+fmtHour(v.time)+'</span><span>'+name+'</span><span>Rain: '+v.rain+'%</span><span>Humidity: '+v.humidity+'%</span>';$('hourly').querySelectorAll('.chart-point').forEach(p=>p.setAttribute('r',Number(p.dataset.hour)===i?'7':'5'));}
+  const mobileRows=rows.map((v,i)=>{const [ic,name]=weather(v.code,true);return '<button type="button" class="hourly-mobile-row" data-hour="'+i+'"><span class="mobile-hour-time">'+fmtHour(v.time)+'</span><span class="mobile-hour-icon">'+ic+'</span><span class="mobile-hour-condition">'+name+'</span><span class="mobile-hour-rain">'+(v.rain??0)+'% rain</span><strong class="mobile-hour-temp">'+Math.round(v.temp)+'°</strong></button>';}).join('');
+  $('hourly').innerHTML='<svg class="hourly-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="24-hour temperature and rain chance graph"><defs><linearGradient id="tempFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8cc8ff" stop-opacity=".3"/><stop offset="100%" stop-color="#8cc8ff" stop-opacity="0"/></linearGradient></defs>'+grid+rain+'<path class="chart-temp-area" d="'+area+'"/><path class="chart-temp-line" d="'+path+'"/>'+marks+'</svg><div class="hourly-mobile-grid">'+mobileRows+'</div>';
+  function showHour(i){const v=rows[i],[ic,name]=weather(v.code,true);$('hourlyDetail').innerHTML='<strong>'+ic+' '+Math.round(v.temp)+'°F</strong><span>'+fmtHour(v.time)+'</span><span>'+name+'</span><span>Rain: '+v.rain+'%</span><span>Humidity: '+v.humidity+'%</span>';$('hourly').querySelectorAll('.chart-point').forEach(p=>p.setAttribute('r',Number(p.dataset.hour)===i?'7':'5'));$('hourly').querySelectorAll('.hourly-mobile-row').forEach(p=>p.classList.toggle('selected',Number(p.dataset.hour)===i));}
   $('hourly').querySelectorAll('.chart-point').forEach(p=>{const i=Number(p.dataset.hour);p.addEventListener('mouseenter',()=>showHour(i));p.addEventListener('focus',()=>showHour(i));p.addEventListener('click',()=>showHour(i));});
+  $('hourly').querySelectorAll('.hourly-mobile-row').forEach(p=>p.addEventListener('click',()=>showHour(Number(p.dataset.hour))));
   showHour(0);
   const weekHigh=Math.max(...day.temperature_2m_max),weekLow=Math.min(...day.temperature_2m_min),weekSpan=Math.max(1,weekHigh-weekLow);
   $('days').innerHTML=day.time.map((t,i)=>{
