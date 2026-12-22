@@ -10,6 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#243e5d 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
 main{width:min(1050px,calc(100% - 32px));margin:0 auto;padding:34px 0 60px}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{font-weight:750;font-size:20px;letter-spacing:-.5px}.brand span{color:var(--accent)}.location{color:var(--muted);font-size:13px}
+.location-panel{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px}.location-panel input,.location-panel button,.location-panel select{font:inherit;color:var(--text);background:#101b2b;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.location-panel input{flex:1;min-width:180px}.location-panel button{background:#244766;border-color:#426b91;cursor:pointer}.location-panel button:disabled{opacity:.55;cursor:wait}.location-panel select{flex:1;min-width:190px}.location-note{width:100%;font-size:12px;color:var(--muted);margin-top:-4px}
 .hero,.panel{background:linear-gradient(145deg,rgba(25,39,59,.96),rgba(17,28,44,.96));border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 50px #0002}
 .hero{padding:30px;display:grid;grid-template-columns:1.2fr .8fr;gap:20px;align-items:center}.eyebrow{color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase}.temp{font-size:clamp(64px,10vw,94px);font-weight:650;letter-spacing:-7px;line-height:1.1;margin:8px 0}.condition{font-size:20px;color:#dce8f5}.feels{color:var(--muted);margin-top:8px}.big-icon{text-align:center;font-size:100px;filter:drop-shadow(0 10px 25px #0005)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}.stat,.panel{padding:18px}.stat{background:#111c2c;border:1px solid var(--line);border-radius:16px}.stat small{display:block;color:var(--muted);margin-bottom:6px}.stat strong{font-size:18px}
@@ -24,7 +25,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}.erro
 </head>
 <body>
 <main>
-<header><div class="brand">Weather<span>Lab</span></div><div class="location">Trumbull, Connecticut</div></header>
+<header><div class="brand">Weather<span>Lab</span></div><div class="location" id="locationLabel">Trumbull, Connecticut</div></header>
+<section class="location-panel" aria-label="Search weather location">
+<input id="locationInput" type="search" placeholder="Search a city or ZIP code…" aria-label="City or ZIP code">
+<button id="searchLocation" type="button">Search</button>
+<select id="locationChoices" aria-label="Matching locations" hidden></select>
+<button id="useLocation" type="button" hidden>Use location</button>
+<div class="location-note" id="locationStatus" aria-live="polite">Weather is currently set to Trumbull, Connecticut.</div>
+</section>
 <div id="status" class="loading">Loading live weather…</div>
 <section class="hero" aria-label="Current weather">
 <div><div class="eyebrow" id="date">CURRENT CONDITIONS</div><div class="temp" id="temp">--°</div><div class="condition" id="condition">Loading…</div><div class="feels" id="feels">Feels like --°</div></div>
@@ -40,7 +48,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}.erro
 <section class="panel"><div class="section-head"><h2>7-day forecast</h2><span>Daily outlook</span></div><div class="days" id="days"><span class="loading">Loading forecast…</span></div></section>
 <section class="panel history-panel">
 <div class="section-head"><h2>Historical weather</h2><span>Past weather data</span></div>
-<p class="history-help">Choose a past date to explore weather estimates for Trumbull.</p>
+<p class="history-help">Choose a past date to explore weather estimates for the selected location.</p>
 <div class="history-controls"><label for="historyDate">Date</label><input id="historyDate" type="date"><button id="historyButton" type="button">Look up</button></div>
 <div id="historyStatus" class="loading" aria-live="polite">Choose a date and tap Look up.</div>
 <div id="historyResult" hidden><div class="history-summary" id="historySummary"></div><div class="history-hours" id="historyHours"></div></div>
@@ -48,7 +56,12 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}.erro
 <footer>Weather data by Open-Meteo · Updates when you reload</footer>
 </main>
 <script>
-const API='https://api.open-meteo.com/v1/forecast?latitude=41.2429&longitude=-73.2007&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=7';
+let latitude=41.2429,longitude=-73.2007,locationTimezone='America/New_York';
+let selectedLocation={name:'Trumbull',admin1:'Connecticut',country:'United States',timezone:'America/New_York'};
+function forecastUrl(){
+ const p=new URLSearchParams({latitude:String(latitude),longitude:String(longitude),current:'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m',hourly:'temperature_2m,relative_humidity_2m,precipitation_probability,weather_code',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',timezone:locationTimezone,forecast_days:'7'});
+ return 'https://api.open-meteo.com/v1/forecast?'+p;
+}
 const $=id=>document.getElementById(id);
 function weather(code,day=true){
  if(code===0)return [day?'☀️':'🌙','Clear'];
@@ -66,7 +79,7 @@ function dayName(date,i){return i===0?'Today':new Date(date+'T12:00:00').toLocal
 function fmtHour(value){return new Date(value).toLocaleTimeString(undefined,{hour:'numeric'});}
 async function load(){
  try{
-  const res=await fetch(API);if(!res.ok)throw new Error('Weather service returned '+res.status);
+  const res=await fetch(forecastUrl());if(!res.ok)throw new Error('Weather service returned '+res.status);
   const d=await res.json(),c=d.current,h=d.hourly,day=d.daily;
   const [ico,label]=weather(c.weather_code,!!c.is_day);
   $('date').textContent=new Date(c.time).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
@@ -93,7 +106,7 @@ async function load(){
 load();
 
 const historyDate=$('historyDate'),historyButton=$('historyButton');
-function localDateOffset(days){const d=new Date();d.setDate(d.getDate()+days);return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}
+function localDateOffset(days){const d=new Date();d.setDate(d.getDate()+days);return new Intl.DateTimeFormat('en-CA',{timeZone:locationTimezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}
 historyDate.max=localDateOffset(-5);historyDate.min='1940-01-01';historyDate.value=localDateOffset(-7);
 async function loadHistory(){
  const date=historyDate.value;
@@ -101,7 +114,7 @@ async function loadHistory(){
  if(date>historyDate.max){$('historyStatus').textContent='Historical data is usually available with a delay of about five days. Choose an earlier date.';return;}
  historyButton.disabled=true;$('historyStatus').textContent='Looking up historical observations…';$('historyResult').hidden=true;
  try{
-  const params=new URLSearchParams({latitude:'41.2429',longitude:'-73.2007',start_date:date,end_date:date,hourly:'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum',temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',timezone:'America/New_York'});
+  const params=new URLSearchParams({latitude:String(latitude),longitude:String(longitude),start_date:date,end_date:date,hourly:'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum',temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',timezone:locationTimezone});
   const response=await fetch('https://archive-api.open-meteo.com/v1/archive?'+params);
   if(!response.ok)throw new Error('Archive service returned '+response.status+'. Try another date.');
   const data=await response.json(),d=data.daily,h=data.hourly;
@@ -115,6 +128,45 @@ async function loadHistory(){
  finally{historyButton.disabled=false;}
 }
 historyButton.addEventListener('click',loadHistory);historyDate.addEventListener('keydown',e=>{if(e.key==='Enter')loadHistory();});
+
+const locationInput=$('locationInput'),searchLocationButton=$('searchLocation'),locationChoices=$('locationChoices'),useLocationButton=$('useLocation');
+let foundLocations=[];
+searchLocationButton.addEventListener('click',searchLocations);
+locationInput.addEventListener('keydown',e=>{if(e.key==='Enter')searchLocations();});
+useLocationButton.addEventListener('click',applyLocation);
+async function searchLocations(){
+ const query=locationInput.value.trim();
+ if(query.length<2){$('locationStatus').textContent='Enter at least two characters.';return;}
+ searchLocationButton.disabled=true;$('locationStatus').textContent='Searching locations…';
+ locationChoices.hidden=true;useLocationButton.hidden=true;
+ try{
+  const url='https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:query,count:'8',language:'en',format:'json'});
+  const response=await fetch(url);if(!response.ok)throw new Error('Location search failed. Try again.');
+  const data=await response.json();foundLocations=data.results||[];
+  if(!foundLocations.length){$('locationStatus').textContent='No matching locations found. Try a different spelling or add a state/country.';return;}
+  locationChoices.innerHTML=foundLocations.map((place,i)=>{
+   const label=[place.name,place.admin1,place.country].filter(Boolean).join(', ');
+   return '<option value="'+i+'">'+label+'</option>';
+  }).join('');
+  locationChoices.hidden=false;useLocationButton.hidden=false;
+  $('locationStatus').textContent='Found '+foundLocations.length+' matches. Choose the correct location, then tap Use location.';
+ }catch(error){$('locationStatus').textContent=error.message;}
+ finally{searchLocationButton.disabled=false;}
+}
+async function applyLocation(){
+ const place=foundLocations[Number(locationChoices.value)];
+ if(!place)return;
+ latitude=place.latitude;longitude=place.longitude;locationTimezone=place.timezone||'auto';selectedLocation=place;
+ const label=[place.name,place.admin1,place.country].filter(Boolean).join(', ');
+ $('locationLabel').textContent=label;$('locationStatus').textContent='Loading weather for '+label+'…';
+ historyDate.max=localDateOffset(-5);historyDate.value=localDateOffset(-7);
+ $('temp').textContent='--°';$('condition').textContent='Loading…';$('hourly').innerHTML='<span class="loading">Loading hourly forecast…</span>';$('days').innerHTML='<span class="loading">Loading forecast…</span>';
+ $('historyResult').hidden=true;$('historyStatus').textContent='Choose a past date and tap Look up.';
+ await load();
+ $('locationStatus').textContent='Weather location: '+label+'.';
+ locationChoices.hidden=true;useLocationButton.hidden=true;
+}
+
 
 </script>
 </body>
