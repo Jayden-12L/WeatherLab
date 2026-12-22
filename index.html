@@ -112,10 +112,18 @@ footer{color:#8193a5}
   .day-low{font-size:12px}
   .day-rain{font-size:10px}
   .history-help{font-size:12px;line-height:1.45}
-  .history-controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
-  .history-controls label{align-self:center;font-size:12px}
-  .history-controls input{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;box-sizing:border-box;justify-self:stretch}
-  .history-controls button{grid-column:1/-1;min-height:44px}
+  .history-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;width:100%;min-width:0;box-sizing:border-box}
+  .history-controls label{display:block;align-self:auto;font-size:12px}
+  .history-controls input{display:block;appearance:none;-webkit-appearance:none;width:100%;max-width:100%;min-width:0;height:46px;min-height:46px;box-sizing:border-box;margin:0;padding:10px 12px;justify-self:stretch}
+  .history-controls button{grid-column:1;min-width:0;width:100%;min-height:44px;box-sizing:border-box}
+  .hourly-mobile-grid{display:flex;flex-direction:column;gap:7px;width:100%;min-width:0}
+  .hourly-cell{display:grid;grid-template-columns:54px 38px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-width:0;min-height:58px;padding:8px 11px;border:1px solid #e1ebf5;border-radius:14px;background:linear-gradient(100deg,#fff,#f4f9ff);color:#304b65;text-align:left;font:inherit;cursor:pointer}
+  .hourly-cell-time{font-size:13px;font-weight:700;color:#71869a}
+  .hourly-cell-icon .weather-icon{width:29px;height:29px}
+  .hourly-cell-temp{font-size:19px;justify-self:end}
+  .hourly-cell-rain{font-size:12px;color:#398fc5;white-space:nowrap}
+  .hourly-cell.active{border-color:#7fc4ef;background:linear-gradient(100deg,#e8f6ff,#f2f5ff);box-shadow:0 3px 12px #398dbe14}
+  .hourly-cell:focus-visible{outline:3px solid #8dcfff88;outline-offset:2px}
   .history-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .history-stat{padding:11px}
   .history-stat strong{font-size:15px}
@@ -290,8 +298,8 @@ async function load(){
    const marks=rows.map((v,i)=>{const [ic]=weather(v.code,true),iconLabel=i%3===0?'<foreignObject x="'+(X(i)-12)+'" y="5" width="24" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="chart-weather-icon">'+ic+'</div></foreignObject>':'',label='<text class="chart-time" x="'+X(i)+'" y="274">'+fmtHour(v.time)+'</text><text class="chart-temp-label" x="'+X(i)+'" y="'+(Y(v.temp)-13)+'" text-anchor="middle">'+Math.round(v.temp)+'°</text>';return iconLabel+label+'<circle class="chart-point" data-hour="'+i+'" cx="'+X(i)+'" cy="'+Y(v.temp)+'" r="5" tabindex="0" role="button"><title>'+fmtHour(v.time)+' · '+Math.round(v.temp)+'° · '+v.rain+'% rain</title></circle>';}).join('');
    $('hourly').innerHTML='<svg class="hourly-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="24-hour temperature and rain chance graph"><defs><linearGradient id="tempFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8cc8ff" stop-opacity=".3"/><stop offset="100%" stop-color="#8cc8ff" stop-opacity="0"/></linearGradient></defs>'+grid+rain+'<path class="chart-temp-area" d="'+area+'"/><path class="chart-temp-line" d="'+path+'"/>'+marks+'</svg>';
   }
-  function showHour(i){const v=rows[i],[ic,name]=weather(v.code,true);$('hourlyDetail').innerHTML='<strong>'+ic+' '+Math.round(v.temp)+'°F</strong><span>'+fmtHour(v.time)+'</span><span>'+name+'</span><span>Rain: '+v.rain+'%</span><span>Humidity: '+v.humidity+'%</span>';$('hourly').querySelectorAll('.chart-point').forEach(p=>p.setAttribute('r',Number(p.dataset.hour)===i?'7':'5'));}
-  $('hourly').querySelectorAll('.chart-point').forEach(p=>{const i=Number(p.dataset.hour);p.addEventListener('mouseenter',()=>showHour(i));p.addEventListener('focus',()=>showHour(i));p.addEventListener('click',()=>showHour(i));});
+  function showHour(i){const v=rows[i],[ic,name]=weather(v.code,true);$('hourlyDetail').innerHTML='<strong>'+ic+' '+Math.round(v.temp)+'°F</strong><span>'+fmtHour(v.time)+'</span><span>'+name+'</span><span>Rain: '+v.rain+'%</span><span>Humidity: '+v.humidity+'%</span>';$('hourly').querySelectorAll('.chart-point').forEach(p=>p.setAttribute('r',Number(p.dataset.hour)===i?'7':'5'));$('hourly').querySelectorAll('.hourly-cell').forEach(p=>{const active=Number(p.dataset.hour)===i;p.classList.toggle('active',active);p.setAttribute('aria-pressed',String(active));});}
+  $('hourly').querySelectorAll('.chart-point,.hourly-cell').forEach(p=>{const i=Number(p.dataset.hour);p.addEventListener('mouseenter',()=>showHour(i));p.addEventListener('focus',()=>showHour(i));p.addEventListener('click',()=>showHour(i));});
   showHour(0);
   const weekHigh=Math.max(...day.temperature_2m_max),weekLow=Math.min(...day.temperature_2m_min),weekSpan=Math.max(1,weekHigh-weekLow);
   $('days').innerHTML=day.time.map((t,i)=>{
