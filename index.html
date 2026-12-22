@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827">
+<meta name="theme-color" content="#f4f9ff">
 <title>WeatherLab</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--muted:#9baac0;--line:#26354b;--text:#f4f7fb;--accent:#8cc8ff}
@@ -21,6 +21,49 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px}.erro
 .history-help{color:var(--muted);margin:0 0 14px}.history-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.history-controls label{color:var(--muted)}.history-controls input,.history-controls button{font:inherit;color:var(--text);background:#101b2b;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.history-controls button{background:#244766;border-color:#426b91;cursor:pointer}.history-controls button:disabled{opacity:.55;cursor:wait}.history-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.history-stat{background:#101b2b;border:1px solid var(--line);border-radius:12px;padding:12px}.history-stat small{display:block;color:var(--muted);font-size:12px}.history-stat strong{font-size:17px}.history-hours{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}.history-hour{min-width:82px;text-align:center;background:#101b2b;border:1px solid var(--line);border-radius:12px;padding:10px 7px}.history-hour small{display:block;color:var(--muted);font-size:11px}.history-hour strong{display:block;margin:5px 0}
 @media(max-width:650px){.history-summary{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){main{padding-top:20px}.hero{grid-template-columns:1fr;padding:22px}.big-icon{position:absolute;right:42px;top:112px;font-size:68px;opacity:.8}.hero{position:relative}.stats{grid-template-columns:repeat(2,1fr)}.day{grid-template-columns:1fr .5fr .8fr}.day .desc{display:none}}
+
+/* Fresh light theme */
+:root{color-scheme:light;--bg:#f3f8ff;--panel:#ffffff;--muted:#718096;--line:#e1eaf4;--text:#24364b;--accent:#2998e8}
+body{background:radial-gradient(ellipse at 12% 0%,#dff2ff 0,transparent 38%),radial-gradient(ellipse at 92% 8%,#e8e7ff 0,transparent 32%),linear-gradient(180deg,#f5faff 0%,#f8fbff 55%,#f2f8ff 100%);color:var(--text)}
+.brand span{color:#2698df}
+.location-panel input,.location-panel button,.location-panel select,.history-controls input,.history-controls button{color:#294158;background:#fff;border:1px solid #dce7f2;box-shadow:0 2px 8px #365b7a0a}
+.location-panel input:focus,.location-panel select:focus,.history-controls input:focus{outline:3px solid #8dcfff55;border-color:#67b7ed}
+.location-panel button,.history-controls button{background:linear-gradient(135deg,#39a9ed,#348de0);border-color:transparent;color:white;font-weight:650;box-shadow:0 5px 14px #318fd52b}
+.hero,.panel{background:rgba(255,255,255,.9);border:1px solid #e2ebf5;box-shadow:0 10px 30px #52799a12}
+.hero{background:linear-gradient(115deg,#fff 0%,#f0f8ff 62%,#f4f1ff 100%);border-color:#deebf7}
+.eyebrow{color:#6b8298}.condition{color:#344d66}.feels{color:#71869a}
+.big-icon{filter:drop-shadow(0 8px 15px #5b9acb22)}
+.stat{background:linear-gradient(145deg,#fff,#f6faff);border:1px solid #e2ebf5;box-shadow:0 5px 16px #52799a0a}
+.stat small,.section-head span,.chart-axis,.chart-time,.chart-legend{color:#7b8da1}
+.hourly-chart-wrap{border-radius:14px}
+.chart-grid{stroke:#8ea9c022}
+.chart-axis,.chart-time{fill:#71869a}
+.chart-rain{fill:#39a9ed;opacity:.19}
+.chart-temp-line{stroke:#2699e8}
+.chart-point{fill:#fff;stroke:#2998e8}
+.chart-point:focus{stroke:#126fba}
+.chart-temp-label{fill:#38546d}
+.chart-detail{background:linear-gradient(100deg,#f0f8ff,#f7f5ff);border:1px solid #deebf7}
+.chart-detail span{color:#6d8298}
+.legend-dot{background:#2998e8}.legend-bar{background:#68c5ef}
+.day-card{background:linear-gradient(155deg,#fff 0%,#f0f8ff 100%);border:1px solid #e1ebf5;box-shadow:0 5px 16px #52799a0b}
+.day-card:nth-child(2n){background:linear-gradient(155deg,#fff 0%,#f4f3ff 100%)}
+.day-card:nth-child(3n){background:linear-gradient(155deg,#fff 0%,#effaf8 100%)}
+.day-card:first-child{background:linear-gradient(145deg,#e4f4ff,#f1f7ff 75%);border-color:#a8d9f7;box-shadow:inset 0 1px #fff,0 5px 16px #398dbe12}
+.day-card:hover{border-color:#91c9ee;box-shadow:0 9px 22px #52799a18}
+.day-name{color:#39536c}.day-desc{color:#72879b}
+.day-icon{filter:drop-shadow(0 4px 6px #52799a18)}
+.day-high{color:#304b65}.day-low{color:#8799aa}
+.temp-track{background:#e7eef6}
+.temp-fill{background:linear-gradient(90deg,#66c4ee,#f6c76f)}
+.day-rain{color:#267db5;background:#e2f4ff}
+.day-rain.dry{color:#a97925;background:#fff3d9}
+.history-help,.history-controls label{color:#71869a}
+.history-controls input,.history-controls button{color:#294158}
+.history-stat,.history-hour{background:linear-gradient(145deg,#fff,#f5f9ff);border:1px solid #e2ebf5}
+.history-stat small,.history-hour small{color:#7b8da1}
+.error{color:#c34b55}
+footer{color:#8193a5}
 </style>
 </head>
 <body>
