@@ -165,6 +165,16 @@ footer{color:#8193a5}
  .chart-detail{margin-top:9px}
 }
 
+
+/* Snow predictor is collapsed by default on desktop and mobile */
+.snow-details>summary{list-style:none;cursor:pointer;user-select:none;margin-bottom:0}
+.snow-details>summary::-webkit-details-marker{display:none}
+.snow-details>summary::after{content:"+";display:inline-flex;align-items:center;justify-content:center;flex:none;width:27px;height:27px;margin-left:8px;border-radius:50%;background:#eaf4fc;color:#398fc5;font-size:20px;font-weight:500;line-height:1}
+.snow-details[open]>summary{margin-bottom:15px}
+.snow-details[open]>summary::after{content:"−"}
+.snow-details>summary:focus-visible{outline:2px solid #79bde9;outline-offset:4px;border-radius:8px}
+.snow-content{min-width:0}
+
 </style>
 </head>
 <body>
@@ -192,10 +202,14 @@ footer{color:#8193a5}
 <section class="panel"><div class="section-head"><h2>7-day forecast</h2><span>A brighter look at the week</span></div><div class="days" id="days"><span class="loading">Loading forecast…</span></div></section>
 
 <section class="panel snow-panel">
- <div class="section-head"><h2>❄️ Snow day predictor</h2><span>Next school mornings</span></div>
- <p class="snow-intro">An estimate based on expected overnight and morning snowfall. Actual school decisions also depend on road conditions, sidewalks, buses, and your district.</p>
- <div id="snowPredictions" class="snow-predictions"><span class="loading">Checking the forecast…</span></div>
- <div class="snow-footnote">Unofficial estimate · Not an actual school closing alert</div>
+ <details class="snow-details">
+  <summary class="section-head"><h2>❄️ Snow day predictor</h2><span>Next school mornings</span></summary>
+  <div class="snow-content">
+   <p class="snow-intro">An estimate based on expected overnight and morning snowfall. Actual school decisions also depend on road conditions, sidewalks, buses, and your district.</p>
+   <div id="snowPredictions" class="snow-predictions"><span class="loading">Checking the forecast…</span></div>
+   <div class="snow-footnote">Unofficial estimate · Not an actual school closing alert</div>
+  </div>
+ </details>
 </section>
 <section class="panel history-panel">
 <div class="section-head"><h2>Historical weather</h2><span>Past weather data</span></div>
