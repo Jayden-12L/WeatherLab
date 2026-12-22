@@ -150,6 +150,21 @@ footer{color:#8193a5}
 @media(max-width:600px){.snow-predictions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.snow-card{padding:11px}.snow-percent{font-size:26px}.snow-intro{font-size:12px}}
 \n
 @media(max-width:600px){.hourly-chart-wrap{overflow:visible;margin:0;padding:0}.hourly-chart{min-width:0}.hourly-mobile-grid{display:grid;gap:8px}.hourly-mini-row{background:linear-gradient(135deg,#f8fbff,#f1f7ff);border:1px solid #e3edf7;border-radius:13px;padding:7px 5px 3px;overflow:hidden}.hourly-mini-heading{font-size:11px;font-weight:700;color:#6c8299;padding:2px 5px 0}.hourly-mini-chart{display:block;width:100%;height:auto;overflow:visible}.hourly-mini-chart .chart-time{font-size:10px;fill:#71869a}.hourly-mini-chart .chart-temp-label{font-size:10px;fill:#38546d}.hourly-mini-chart .chart-temp-line{stroke-width:2.8}.hourly-mini-chart .chart-point{stroke-width:2.5}}
+
+/* Compact phone hourly forecast: 4 columns, all 24 hours visible */
+@media(max-width:600px){
+ .chart-legend{display:none}
+ .hourly-chart-wrap{overflow:visible}
+ .hourly-mobile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .hourly-cell{appearance:none;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;border:1px solid #e2edf7;border-radius:12px;background:linear-gradient(150deg,#fff,#f2f8ff);color:#38546d;font:inherit;cursor:pointer}
+ .hourly-cell:focus-visible,.hourly-cell.selected{outline:2px solid #79bde9;outline-offset:1px;background:#eaf6ff}
+ .hourly-cell-time{font-size:11px;color:#71869a;font-weight:650}
+ .hourly-cell-icon .weather-icon{width:25px;height:25px;color:#438fbd}
+ .hourly-cell-temp{font-size:18px;line-height:1.2;color:#304b65}
+ .hourly-cell-rain{font-size:9px;color:#7b9ab2;white-space:nowrap}
+ .chart-detail{margin-top:9px}
+}
+
 </style>
 </head>
 <body>
@@ -245,17 +260,12 @@ async function load(){
   const values=rows.map(v=>v.temp).filter(Number.isFinite),low=Math.floor(Math.min(...values)/5)*5-5,high=Math.ceil(Math.max(...values)/5)*5+5;
   const mobileHourly=window.matchMedia('(max-width:600px)').matches;
   if(mobileHourly){
-   const mini=(slice,offset)=>{const W=360,H=210,L=22,R=10,T=30,B=158,PW=W-L-R,PH=B-T;
-    const X=i=>L+PW*i/(slice.length-1),Y=v=>B-(v-low)/(high-low)*PH;
-    const pts=slice.map((v,i)=>[X(i),Y(v.temp)]),path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-    const area=path+' L '+pts.at(-1)[0]+' '+B+' L '+pts[0][0]+' '+B+' Z';
-    const grid=[0,1,2].map(i=>{const v=low+(high-low)*i/2,g=Y(v);return '<line class="chart-grid" x1="'+L+'" y1="'+g+'" x2="'+(W-R)+'" y2="'+g+'"/>';}).join('');
-    const rain=slice.map((v,i)=>{const bh=Math.max(2,(v.rain||0)*.35);return '<rect class="chart-rain" x="'+(X(i)-6)+'" y="'+(B-bh)+'" width="12" height="'+bh+'" rx="3"/>';}).join('');
-    const marks=slice.map((v,i)=>{const hour=new Date(v.time).toLocaleTimeString(undefined,{hour:'numeric'}).replace(' ','').toLowerCase(),temp='<text class="chart-temp-label" x="'+X(i)+'" y="'+(Y(v.temp)-9)+'" text-anchor="middle">'+Math.round(v.temp)+'°</text>',time='<text class="chart-time" x="'+X(i)+'" y="184">'+hour+'</text>';return temp+time+'<circle class="chart-point" data-hour="'+(offset+i)+'" cx="'+X(i)+'" cy="'+Y(v.temp)+'" r="4" tabindex="0" role="button"><title>'+fmtHour(v.time)+' · '+Math.round(v.temp)+'° · '+v.rain+'% rain</title></circle>';}).join('');
-    const first=fmtHour(slice[0].time),last=fmtHour(slice[slice.length-1].time);
-    return '<div class="hourly-mini-row"><div class="hourly-mini-heading">'+first+' – '+last+'</div><svg class="hourly-mini-chart" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="Hourly temperatures from '+first+' to '+last+'"><defs><linearGradient id="miniFill'+offset+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8cc8ff" stop-opacity=".28"/><stop offset="100%" stop-color="#8cc8ff" stop-opacity="0"/></linearGradient></defs>'+grid+rain+'<path d="'+area+'" fill="url(#miniFill'+offset+')"/><path class="chart-temp-line" d="'+path+'"/>'+marks+'</svg></div>';
-   };
-   $('hourly').innerHTML='<div class="hourly-mobile-grid">'+mini(rows.slice(0,12),0)+mini(rows.slice(12,24),12)+'</div>';
+   const cards=rows.map((v,i)=>{
+    const [ic,name]=weather(v.code,new Date(v.time).getHours()>=6&&new Date(v.time).getHours()<18);
+    const hour=new Date(v.time).toLocaleTimeString(undefined,{hour:'numeric'}).replace(/\\s/g,'');
+    return '<button type="button" class="hourly-cell" data-hour="'+i+'" aria-label="'+fmtHour(v.time)+', '+Math.round(v.temp)+' degrees, '+name+', '+v.rain+' percent rain"><span class="hourly-cell-time">'+hour+'</span><span class="hourly-cell-icon">'+ic+'</span><strong class="hourly-cell-temp">'+Math.round(v.temp)+'°</strong><span class="hourly-cell-rain">'+(v.rain||0)+'% rain</span></button>';
+   }).join('');
+   $('hourly').innerHTML='<div class="hourly-mobile-grid">'+cards+'</div>';
   }else{
    const W=1440,H=300,L=48,R=24,T=40,B=238,PW=W-L-R,PH=B-T;
    const X=i=>L+PW*i/(rows.length-1),Y=v=>B-(v-low)/(high-low)*PH;
