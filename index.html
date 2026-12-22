@@ -64,6 +64,11 @@ body{background:radial-gradient(ellipse at 12% 0%,#dff2ff 0,transparent 38%),rad
 .history-stat small,.history-hour small{color:#7b8da1}
 .error{color:#c34b55}
 footer{color:#8193a5}
+.weather-icon{display:block;width:1em;height:1em;color:#398fc5;flex:none}
+.big-icon .weather-icon{width:104px;height:104px;margin:auto;color:#368fc7;stroke-width:1.65}
+.day-icon .weather-icon{width:38px;height:38px;color:#438fbd;stroke-width:1.8}
+.chart-weather-icon .weather-icon{width:22px;height:22px;color:#438fbd;stroke-width:2}
+.chart-detail .weather-icon,.history-stat .weather-icon,.history-hour .weather-icon{display:inline-block;width:25px;height:25px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -107,16 +112,29 @@ function forecastUrl(){
 }
 const $=id=>document.getElementById(id);
 function weather(code,day=true){
- if(code===0)return [day?'☀️':'🌙','Clear'];
- if(code<=2)return [day?'🌤️':'☁️',code===1?'Mostly clear':'Partly cloudy'];
- if(code===3)return ['☁️','Cloudy'];
- if(code<=48)return ['🌫️','Fog'];
- if(code<=57)return ['🌦️','Drizzle'];
- if(code<=67)return ['🌧️','Rain'];
- if(code<=77)return ['❄️','Snow'];
- if(code<=82)return ['🌦️','Rain showers'];
- if(code<=86)return ['🌨️','Snow showers'];
- return ['⛈️','Thunderstorms'];
+ let symbol='cloud',name='Cloudy';
+ if(code===0){symbol=day?'sun':'moon';name='Clear';}
+ else if(code<=2){symbol='partly';name=code===1?'Mostly clear':'Partly cloudy';}
+ else if(code<=48){symbol=code===3?'cloud':'fog';name=code===3?'Cloudy':'Fog';}
+ else if(code<=57){symbol='drizzle';name='Drizzle';}
+ else if(code<=67){symbol='rain';name='Rain';}
+ else if(code<=77){symbol='snow';name='Snow';}
+ else if(code<=82){symbol='showers';name='Rain showers';}
+ else if(code<=86){symbol='snow';name='Snow showers';}
+ else {symbol='storm';name='Thunderstorms';}
+ const paths={
+ sun:'<circle cx="24" cy="24" r="8"/><path d="M24 3v5M24 40v5M3 24h5M40 24h5M9 9l4 4m22 22 4 4m0-30-4 4M13 35l-4 4"/>',
+ moon:'<path d="M37 31A17 17 0 0 1 17 7a17 17 0 1 0 20 24Z"/>',
+ partly:'<path d="M14 17a9 9 0 0 1 17-3M22 5v4m-12 3 3 3m-8 8h4"/><path d="M13 36h23a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0-2 16Z"/>',
+ cloud:'<path d="M12 36h24a8 8 0 0 0 0-16 12 12 0 0 0-23-2 9 9 0 0 0-1 18Z"/>',
+ fog:'<path d="M12 27h24a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0-3 16Zm-5 7h30M11 41h22"/>',
+ drizzle:'<path d="M12 27h24a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0-3 16Z"/><path d="m17 34-2 4m12-4-2 4m12-4-2 4"/>',
+ rain:'<path d="M12 27h24a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0-3 16Z"/><path d="m17 33-3 7m14-7-3 7m14-7-3 7"/>',
+ showers:'<path d="M12 25h24a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0-3 16Z"/><path d="m17 31-3 7m14-7-3 7m14-7-3 7"/>',
+ snow:'<path d="M12 25h24a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0-3 16Z"/><path d="M17 32v10m-4-5h8m-6-3 4 6m0-6-4 6m16-8v10m-4-5h8m-7-3 6 6m0-6-6 6"/>',
+ storm:'<path d="M12 25h24a7 7 0 0 0 0-14 11 11 0 0 0-21-2 8 8 0 0 0-3 16Z"/><path d="m26 28-7 10h7l-2 8 10-13h-7l3-5"/>'
+ };
+ return ['<svg class="weather-icon" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+paths[symbol]+'</svg>',name];
 }
 function dayName(date,i){return i===0?'Today':new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'});}
 function fmtHour(value){return new Date(value).toLocaleTimeString(undefined,{hour:'numeric'});}
@@ -127,7 +145,7 @@ async function load(){
   const [ico,label]=weather(c.weather_code,!!c.is_day);
   $('date').textContent=new Date(c.time).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
   $('temp').textContent=Math.round(c.temperature_2m)+'°';
-  $('condition').textContent=label;$('icon').textContent=ico;
+  $('condition').textContent=label;$('icon').innerHTML=ico;
   $('feels').textContent='Feels like '+Math.round(c.apparent_temperature)+'°';
   $('humidity').textContent=Math.round(c.relative_humidity_2m)+'%';
   $('wind').textContent=Math.round(c.wind_speed_10m)+' mph';
@@ -143,7 +161,7 @@ async function load(){
   const area=path+' L '+pts.at(-1)[0]+' '+B+' L '+pts[0][0]+' '+B+' Z';
   const grid=Array.from({length:5},(_,i)=>{const v=low+(high-low)*i/4,g=Y(v);return '<line class="chart-grid" x1="'+L+'" y1="'+g+'" x2="'+(W-R)+'" y2="'+g+'"/><text class="chart-axis" x="3" y="'+(g+4)+'">'+Math.round(v)+'°</text>';}).join('');
   const rain=rows.map((v,i)=>{const bh=Math.max(2,(v.rain||0)*.55);return '<rect class="chart-rain" x="'+(X(i)-8)+'" y="'+(B-bh)+'" width="16" height="'+bh+'" rx="5"><title>'+fmtHour(v.time)+': '+v.rain+'% rain chance</title></rect>';}).join('');
-  const marks=rows.map((v,i)=>{const [ic]=weather(v.code,true),label=i%3===0?'<text class="chart-icon" x="'+X(i)+'" y="24">'+ic+'</text><text class="chart-time" x="'+X(i)+'" y="274">'+fmtHour(v.time)+'</text>':'';return label+'<text class="chart-temp-label" x="'+X(i)+'" y="'+(Y(v.temp)-13)+'" text-anchor="middle">'+Math.round(v.temp)+'°</text><circle class="chart-point" data-hour="'+i+'" cx="'+X(i)+'" cy="'+Y(v.temp)+'" r="5" tabindex="0" role="button"><title>'+fmtHour(v.time)+' · '+Math.round(v.temp)+'° · '+v.rain+'% rain</title></circle>';}).join('');
+  const marks=rows.map((v,i)=>{const [ic]=weather(v.code,true),label=i%3===0?'<foreignObject x="'+(X(i)-12)+'" y="5" width="24" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="chart-weather-icon">'+ic+'</div></foreignObject><text class="chart-time" x="'+X(i)+'" y="274">'+fmtHour(v.time)+'</text>':'';return label+'<text class="chart-temp-label" x="'+X(i)+'" y="'+(Y(v.temp)-13)+'" text-anchor="middle">'+Math.round(v.temp)+'°</text><circle class="chart-point" data-hour="'+i+'" cx="'+X(i)+'" cy="'+Y(v.temp)+'" r="5" tabindex="0" role="button"><title>'+fmtHour(v.time)+' · '+Math.round(v.temp)+'° · '+v.rain+'% rain</title></circle>';}).join('');
   $('hourly').innerHTML='<svg class="hourly-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="24-hour temperature and rain chance graph"><defs><linearGradient id="tempFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8cc8ff" stop-opacity=".3"/><stop offset="100%" stop-color="#8cc8ff" stop-opacity="0"/></linearGradient></defs>'+grid+rain+'<path class="chart-temp-area" d="'+area+'"/><path class="chart-temp-line" d="'+path+'"/>'+marks+'</svg>';
   function showHour(i){const v=rows[i],[ic,name]=weather(v.code,true);$('hourlyDetail').innerHTML='<strong>'+ic+' '+Math.round(v.temp)+'°F</strong><span>'+fmtHour(v.time)+'</span><span>'+name+'</span><span>Rain: '+v.rain+'%</span><span>Humidity: '+v.humidity+'%</span>';$('hourly').querySelectorAll('.chart-point').forEach(p=>p.setAttribute('r',Number(p.dataset.hour)===i?'7':'5'));}
   $('hourly').querySelectorAll('.chart-point').forEach(p=>{const i=Number(p.dataset.hour);p.addEventListener('mouseenter',()=>showHour(i));p.addEventListener('focus',()=>showHour(i));p.addEventListener('click',()=>showHour(i));});
@@ -153,7 +171,7 @@ async function load(){
    const [ic,name]=weather(day.weather_code[i]);
    const hi=Math.round(day.temperature_2m_max[i]),lo=Math.round(day.temperature_2m_min[i]),rain=day.precipitation_probability_max[i]??0;
    const left=(lo-weekLow)/weekSpan*100,width=Math.max(8,(hi-lo)/weekSpan*100);
-   return '<div class="day-card"><div class="day-name">'+dayName(t,i)+'</div><div class="day-icon">'+ic+'</div><div class="day-desc">'+name+'</div><div class="day-temps"><span class="day-high">'+hi+'°</span><span class="day-low">'+lo+'°</span></div><div class="temp-track" aria-label="Temperature range"><div class="temp-fill" style="margin-left:'+left+'%;width:'+width+'%"></div></div><div class="day-rain '+(rain<20?'dry':'')+'">💧 '+rain+'% rain</div></div>';
+   return '<div class="day-card"><div class="day-name">'+dayName(t,i)+'</div><div class="day-icon">'+ic+'</div><div class="day-desc">'+name+'</div><div class="day-temps"><span class="day-high">'+hi+'°</span><span class="day-low">'+lo+'°</span></div><div class="temp-track" aria-label="Temperature range"><div class="temp-fill" style="margin-left:'+left+'%;width:'+width+'%"></div></div><div class="day-rain '+(rain<20?'dry':'')+'">'Rain '+rain+'%</div></div>';
   }).join('');
   $('status').textContent='Live weather loaded';$('status').className='loading';
  }catch(err){$('status').textContent='Could not load weather: '+err.message;$('status').className='error';}
