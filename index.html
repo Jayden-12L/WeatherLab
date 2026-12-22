@@ -266,15 +266,14 @@ async function load(){
   const schoolDays=[];
   const now=new Date(c.time);
   for(let offset=0;offset<7;offset++){
-   const date=new Date(now);date.setDate(date.getDate()+offset);
-   if(date.getDay()===0||date.getDay()===6)continue;
-   const dateKey=date.toLocaleDateString('en-CA',{timeZone:locationTimezone});
-   const target=new Date(dateKey+'T00:00:00');
+   const dateKey=day.time[offset];
+   const weekday=new Date(dateKey+'T12:00:00Z').getUTCDay();
+   if(weekday===0||weekday===6)continue;
+   const target=new Date(dateKey+'T00:00:00Z');
    let snowCm=0,commuteCm=0,morningTemp=null,rainChance=0;
    h.time.forEach((time,i)=>{
-    const local=new Date(time);
-    const key=local.toLocaleDateString('en-CA',{timeZone:locationTimezone});
-    const hour=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:locationTimezone}).format(local));
+    const key=time.slice(0,10);
+    const hour=Number(time.slice(11,13));
     const prev=new Date(target);prev.setDate(prev.getDate()-1);
     const prevKey=prev.toLocaleDateString('en-CA',{timeZone:locationTimezone});
     const inOvernight=(key===prevKey&&hour>=18)||(key===dateKey&&hour<9);
@@ -299,7 +298,7 @@ async function load(){
    if(rainChance>=60&&inches<0.5)chance-=5;
    chance=Math.max(0,Math.min(95,Math.round(chance)));
    const rating=chance>=70?'High chance':chance>=40?'Possible':chance>=15?'Low chance':'Very unlikely';
-   const dayLabel=offset===0?'Today':weekdayNames[date.getDay()]+' · '+date.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:locationTimezone});
+   const dayLabel=offset===0?'Today':weekdayNames[weekday]+' · '+new Date(dateKey+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
    schoolDays.push({dayLabel,chance,rating,inches,commuteIn});
   }
   snowEl.innerHTML=schoolDays.length?schoolDays.map(item=>'<div class="snow-card"><div class="snow-card-top"><span class="snow-day">'+item.dayLabel+'</span><span class="snow-icon">❄️</span></div><div class="snow-percent">'+item.chance+'%</div><div class="snow-rating">'+item.rating+'</div><div class="snow-meter"><div class="snow-meter-fill" style="width:'+item.chance+'%"></div></div><div class="snow-detail">'+item.inches.toFixed(1)+' in overnight<br>'+item.commuteIn.toFixed(1)+' in during 4–9 AM</div></div>').join(''):'<span class="loading">No upcoming weekdays in the forecast window.</span>';
