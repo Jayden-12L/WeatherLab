@@ -84,7 +84,7 @@ footer{color:#8193a5}
 <div id="status" class="loading">Loading live weather…</div>
 <section class="hero" aria-label="Current weather">
 <div><div class="eyebrow" id="date">CURRENT CONDITIONS</div><div class="temp" id="temp">--°</div><div class="condition" id="condition">Loading…</div><div class="feels" id="feels">Feels like --°</div></div>
-<div class="big-icon" id="icon">🌤️</div>
+<div class="big-icon" id="icon"></div>
 </section>
 <div class="stats">
 <div class="stat"><small>Humidity</small><strong id="humidity">--%</strong></div>
@@ -171,7 +171,7 @@ async function load(){
    const [ic,name]=weather(day.weather_code[i]);
    const hi=Math.round(day.temperature_2m_max[i]),lo=Math.round(day.temperature_2m_min[i]),rain=day.precipitation_probability_max[i]??0;
    const left=(lo-weekLow)/weekSpan*100,width=Math.max(8,(hi-lo)/weekSpan*100);
-   return '<div class="day-card"><div class="day-name">'+dayName(t,i)+'</div><div class="day-icon">'+ic+'</div><div class="day-desc">'+name+'</div><div class="day-temps"><span class="day-high">'+hi+'°</span><span class="day-low">'+lo+'°</span></div><div class="temp-track" aria-label="Temperature range"><div class="temp-fill" style="margin-left:'+left+'%;width:'+width+'%"></div></div><div class="day-rain '+(rain<20?'dry':'')+'">'Rain '+rain+'%</div></div>';
+   return '<div class="day-card"><div class="day-name">'+dayName(t,i)+'</div><div class="day-icon">'+ic+'</div><div class="day-desc">'+name+'</div><div class="day-temps"><span class="day-high">'+hi+'°</span><span class="day-low">'+lo+'°</span></div><div class="temp-track" aria-label="Temperature range"><div class="temp-fill" style="margin-left:'+left+'%;width:'+width+'%"></div></div><div class="day-rain '+(rain<20?'dry':'')+'">Rain '+rain+'%</div></div>';
   }).join('');
   $('status').textContent='Live weather loaded';$('status').className='loading';
  }catch(err){$('status').textContent='Could not load weather: '+err.message;$('status').className='error';}
