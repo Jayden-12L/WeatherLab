@@ -408,6 +408,9 @@ footer{color:#8193a5}
  .days>.day-card .day-range-labels span{font-size:11px!important}
 }
 
+
+/* On phones, the selected hour is already shown in the hourly list. Hide the duplicate detail card so every hour keeps the same row design. */
+@media(max-width:600px){#hourlyDetail{display:none!important}}
 </style>
 </head>
 <body>
@@ -648,6 +651,3 @@ async function applyLocation(){
 </script>
 </body>
 </html>
-
-/* On phones, the selected hour is already shown in the hourly list. Hide the duplicate detail card so every hour keeps the same row design. */
-@media(max-width:600px){#hourlyDetail{display:none!important}}
