@@ -1,0 +1,19 @@
+{
+  "name": "WeatherLab",
+  "short_name": "WeatherLab",
+  "description": "Live forecasts and historical weather, in one place.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    {
+      "src": "./weatherlab-apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
