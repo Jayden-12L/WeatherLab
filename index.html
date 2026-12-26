@@ -418,6 +418,15 @@ footer{color:#8193a5}
 
 /* On phones, the selected hour is already shown in the hourly list. Hide the duplicate detail card so every hour keeps the same row design. */
 @media(max-width:600px){#hourlyDetail{display:none!important}}
+
+/* Prevent iPhone Safari from auto-zooming when a field is focused */
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
 </style>
 </head>
 <body>
